@@ -28,6 +28,8 @@ import { AccountFormDialog, ACCOUNT_TYPE_LABELS } from "@/components/accounts/ac
 import { TransferFormDialog } from "@/components/accounts/transfer-form-dialog";
 import { UpdateBalanceDialog } from "@/components/accounts/update-balance-dialog";
 import { UtilizationMeter } from "@/components/accounts/utilization-meter";
+import { HoldingsDialog } from "@/components/accounts/holdings-dialog";
+import PieChartOutlineOutlinedIcon from "@mui/icons-material/PieChartOutlineOutlined";
 import { CARD_PADDING } from "@/lib/config/layout-constants";
 import { CategoryIcon } from "@/components/shared/ui/category-icon";
 import { HeroBanner } from "@/components/shared/ui/viz/hero-banner";
@@ -67,6 +69,7 @@ export function AccountsView() {
     null
   );
   const [balanceTarget, setBalanceTarget] = useState<FinanceAccountSummary | null>(null);
+  const [holdingsTarget, setHoldingsTarget] = useState<FinanceAccountSummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -273,14 +276,28 @@ export function AccountsView() {
                   </Box>
                 </Stack>
                 <Stack direction="row">
-                  <Tooltip title={account.type === "INVESTMENT" ? "Update market value" : "Update balance"}>
-                    <IconButton
-                      aria-label={`Update balance of ${account.name}`}
-                      onClick={() => setBalanceTarget(account)}
-                    >
-                      <TuneOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
+                  {account.type === "INVESTMENT" && (
+                    <Tooltip title="Holdings (live prices)">
+                      <IconButton
+                        aria-label={`Holdings in ${account.name}`}
+                        onClick={() => setHoldingsTarget(account)}
+                        color={account.holdingCount > 0 ? "primary" : "default"}
+                      >
+                        <PieChartOutlineOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                  {/* Holdings-driven accounts follow live prices; a manual value would be overwritten. */}
+                  {!(account.holdingCount > 0) && (
+                    <Tooltip title={account.type === "INVESTMENT" ? "Update market value" : "Update balance"}>
+                      <IconButton
+                        aria-label={`Update balance of ${account.name}`}
+                        onClick={() => setBalanceTarget(account)}
+                      >
+                        <TuneOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <Tooltip title="Edit account">
                     <IconButton
                       aria-label={`Edit ${account.name}`}
@@ -327,8 +344,20 @@ export function AccountsView() {
                     {formatCurrency(account.currentBalance)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {account.transactionCount}{" "}
-                    {account.transactionCount === 1 ? "transaction" : "transactions"}
+                    {account.holdingCount > 0 ? (
+                      <>
+                        <Box
+                          component="span"
+                          sx={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", bgcolor: "success.main", mr: 0.75, verticalAlign: "middle" }}
+                        />
+                        Live prices · {account.holdingCount} {account.holdingCount === 1 ? "holding" : "holdings"}
+                      </>
+                    ) : (
+                      <>
+                        {account.transactionCount}{" "}
+                        {account.transactionCount === 1 ? "transaction" : "transactions"}
+                      </>
+                    )}
                     {totalBalance > 0 && account.currentBalance > 0
                       ? ` · ${Math.round((account.currentBalance / totalBalance) * 100)}% of your money`
                       : ""}
@@ -418,6 +447,12 @@ export function AccountsView() {
           showSuccess(editTarget ? "Account updated" : "Account added");
           await load();
         }}
+      />
+
+      <HoldingsDialog
+        account={holdingsTarget}
+        onClose={() => setHoldingsTarget(null)}
+        onChanged={load}
       />
 
       <UpdateBalanceDialog

@@ -3,7 +3,7 @@ import { assertDatabaseUrl } from "@/lib/config/env";
 import { prisma } from "@/lib/db/prisma";
 import { requireApiUserId } from "@/lib/auth/api-auth";
 import { handleApiError, jsonError } from "@/lib/utils/api-utils";
-import { syncAllFinanceAccountBalances } from "@/lib/data/finance-account-data";
+import { setAccountMarketValue } from "@/lib/data/holdings-data";
 import { revalidateFinancePages } from "@/lib/utils/revalidate-pages";
 import { validateBalanceUpdateBody } from "@/lib/validation/account-validation";
 
@@ -38,21 +38,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const account = await prisma.financeAccount.findFirst({
       where: { id, userId: auth.userId },
-      select: { id: true, openingBalance: true },
+      select: { id: true, _count: { select: { holdings: true } } },
     });
     if (!account) return jsonError("Account not found", 404);
+    if (account._count.holdings > 0) {
+      return jsonError("This account is valued from its holdings. Edit the holdings instead.", 409);
+    }
 
-    // Make sure we adjust from the true current balance, not a stale stored one.
-    const balances = await syncAllFinanceAccountBalances(auth.userId);
-    const current = balances.get(id) ?? 0;
-    const difference = validation.data.balance - current;
-
-    await prisma.financeAccount.update({
-      where: { id },
-      data: { openingBalance: Math.round((account.openingBalance + difference) * 100) / 100 },
-    });
-
-    await syncAllFinanceAccountBalances(auth.userId);
+    await setAccountMarketValue(auth.userId, id, validation.data.balance);
     revalidateFinancePages();
 
     return NextResponse.json({ id, balance: validation.data.balance });

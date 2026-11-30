@@ -7,6 +7,7 @@ import { serializeTransaction } from "@/lib/services/serialize-transaction";
 import { listFinanceAccounts } from "@/lib/data/finance-account-data";
 import { accountNetWorthContribution } from "@/lib/domain/account-net-worth";
 import { revalueGoldAssets } from "@/lib/data/gold-holdings-data";
+import { refreshHoldingPricesQuietly } from "@/lib/data/holdings-data";
 import type {
   Asset,
   Liability,
@@ -224,7 +225,7 @@ export async function getNetWorthDashboardData(
   const currentMonth = getCurrentMonthKey();
 
   // Mark gold holdings to the live price first so totals and the snapshot reflect it.
-  await revalueGoldAssets(userId);
+  await Promise.all([revalueGoldAssets(userId), refreshHoldingPricesQuietly(userId)]);
 
   const [assets, liabilities, transactions, accounts] = await Promise.all([
     prisma.asset.findMany({

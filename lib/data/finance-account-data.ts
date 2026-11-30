@@ -131,13 +131,18 @@ export async function resolveTransactionAccountId(
 export async function listFinanceAccounts(userId: string) {
   const primary = await ensureDefaultFinanceAccount(userId);
 
-  const [accounts, transactionCounts] = await Promise.all([
+  const [accounts, transactionCounts, holdingCounts] = await Promise.all([
     prisma.financeAccount.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
     }),
     prisma.transaction.groupBy({
       by: ["financeAccountId"],
+      where: { userId },
+      _count: { _all: true },
+    }),
+    prisma.holding.groupBy({
+      by: ["accountId"],
       where: { userId },
       _count: { _all: true },
     }),
@@ -153,6 +158,7 @@ export async function listFinanceAccounts(userId: string) {
     isPrimary: account.id === primary.id,
     transactionCount:
       transactionCounts.find((row) => row.financeAccountId === account.id)?._count._all ?? 0,
+    holdingCount: holdingCounts.find((row) => row.accountId === account.id)?._count._all ?? 0,
     createdAt: account.createdAt.toISOString(),
   }));
 }

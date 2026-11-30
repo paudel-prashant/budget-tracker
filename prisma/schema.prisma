@@ -65,6 +65,7 @@ model User {
   pushSubscriptions      PushSubscription[]
   categoryRules          CategoryRule[]
   dismissedSuggestions   DismissedSuggestion[]
+  holdings               Holding[]
 }
 
 model DashboardLayout {
@@ -157,8 +158,46 @@ model FinanceAccount {
   transactions   Transaction[]
   transfersOut   Transfer[]         @relation("TransferFrom")
   transfersIn    Transfer[]         @relation("TransferTo")
+  holdings       Holding[]
 
   @@index([userId])
+}
+
+enum HoldingKind {
+  STOCK
+  CRYPTO
+  /// Uninvested cash inside the account; priced at 1.
+  CASH
+}
+
+/// A position inside an investment account (TFSA, RRSP, crypto wallet). When an account has
+/// holdings, its balance is set to their live market value (via the opening-balance shift, so
+/// price moves never count as income or spending).
+model Holding {
+  id               String         @id @default(cuid())
+  userId           String
+  accountId        String
+  kind             HoldingKind
+  /// Quote symbol: "XEQT.TO", "AAPL", "BTC". Empty for CASH.
+  symbol           String
+  name             String?
+  quantity         Float
+  /// Total paid, in the user's currency, for gain/loss (optional).
+  costBasis        Float?
+  /// Last quote, in the quote's own currency.
+  lastPrice        Float?
+  priceCurrency    String?
+  /// Last market value in the user's currency.
+  lastValue        Float?
+  dayChangePercent Float?
+  pricedAt         DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account          FinanceAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([accountId])
 }
 
 /// Money moved between two of the user's accounts. Deliberately not a Transaction:
@@ -249,22 +288,22 @@ model CategoryMapping {
 }
 
 model Asset {
-  id        String   @id @default(cuid())
-  userId    String
-  name      String
-  category  String
-  value     Float
-  asOfDate  DateTime
-  notes     String?
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  category   String
+  value      Float
+  asOfDate   DateTime
+  notes      String?
   /// Gold holdings only: pure weight is goldGrams × goldPurity; value is revalued from the live price.
   goldGrams  Float?
   /// Fineness, e.g. 0.999 (24K), 0.9167 (22K).
   goldPurity Float?
   /// What was paid in total, for gain/loss tracking (optional).
   costBasis  Float?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, asOfDate(sort: Desc)])
 }

@@ -20,7 +20,7 @@ export const ACCOUNT_TYPE_LABELS: Record<FinanceAccountType, string> = {
   SAVINGS: "Savings",
   CASH: "Cash",
   CREDIT: "Credit card",
-  INVESTMENT: "Investment (TFSA, RRSP…)",
+  INVESTMENT: "Investment (TFSA, RRSP, crypto…)",
   OTHER: "Other",
 };
 

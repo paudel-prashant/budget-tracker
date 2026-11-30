@@ -8,6 +8,7 @@ import {
   syncAllFinanceAccountBalances,
 } from "@/lib/data/finance-account-data";
 import { getUserPreferredCurrency } from "@/lib/data/user-settings-data";
+import { refreshHoldingPricesQuietly } from "@/lib/data/holdings-data";
 import { revalidateFinancePages } from "@/lib/utils/revalidate-pages";
 import { validateAccountBody } from "@/lib/validation/account-validation";
 
@@ -19,6 +20,8 @@ export async function GET() {
     const auth = await requireApiUserId();
     if (auth.unauthorized) return auth.unauthorized;
 
+    // Investment accounts with holdings are re-priced (at most every 5 minutes) first.
+    await refreshHoldingPricesQuietly(auth.userId);
     const accounts = await listFinanceAccounts(auth.userId);
     return NextResponse.json({ accounts });
   } catch (error) {

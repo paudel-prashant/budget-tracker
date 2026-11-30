@@ -177,7 +177,26 @@ export type FinanceAccountSummary = {
   creditLimit: number | null;
   isPrimary: boolean;
   transactionCount: number;
+  /** Investment accounts valued from live-priced holdings. */
+  holdingCount: number;
   createdAt: string;
+};
+
+export type Holding = {
+  id: string;
+  accountId: string;
+  kind: "STOCK" | "CRYPTO" | "CASH";
+  symbol: string;
+  name: string | null;
+  quantity: number;
+  costBasis: number | null;
+  /** Last quote in priceCurrency. */
+  lastPrice: number | null;
+  priceCurrency: string | null;
+  /** Last market value in the user's currency. */
+  lastValue: number | null;
+  dayChangePercent: number | null;
+  pricedAt: string | null;
 };
 
 export type Transfer = {
