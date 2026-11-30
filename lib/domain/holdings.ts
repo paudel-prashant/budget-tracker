@@ -117,3 +117,54 @@ export function summarizeHoldings(holdings: HoldingLike[]): HoldingsSummary {
       hasDayChange && yesterday > 0 ? Math.round((dayChange / yesterday) * 10000) / 100 : null,
   };
 }
+
+export type PositionRow = {
+  key: string;
+  kind: HoldingKind;
+  symbol: string;
+  name: string | null;
+  quantity: number;
+  value: number;
+};
+
+/** Same symbol held in several accounts (TFSA + RRSP) → one row. Cash is excluded. */
+export function aggregatePositions(
+  holdings: Array<{ kind: HoldingKind; symbol: string; name: string | null; quantity: number; lastValue: number | null }>
+): PositionRow[] {
+  const rows = new Map<string, PositionRow>();
+  for (const holding of holdings) {
+    if (holding.kind === "CASH" || holding.lastValue === null) continue;
+    const key = `${holding.kind}:${holding.symbol}`;
+    const existing = rows.get(key);
+    rows.set(key, {
+      key,
+      kind: holding.kind,
+      symbol: holding.symbol,
+      name: existing?.name ?? holding.name,
+      quantity: (existing?.quantity ?? 0) + holding.quantity,
+      value: roundMoney((existing?.value ?? 0) + holding.lastValue),
+    });
+  }
+  return [...rows.values()].sort((a, b) => b.value - a.value);
+}
+
+/**
+ * Portfolio move over a period from each position's current value and % change:
+ * start value = value / (1 + p), so the total % is value-weighted correctly.
+ */
+export function portfolioChange(rows: Array<{ value: number; changePercent: number | null }>): {
+  change: number;
+  changePercent: number | null;
+} {
+  let now = 0;
+  let start = 0;
+  for (const row of rows) {
+    if (row.changePercent === null) continue;
+    now += row.value;
+    start += row.value / (1 + row.changePercent / 100);
+  }
+  return {
+    change: roundMoney(now - start),
+    changePercent: start > 0 ? Math.round(((now - start) / start) * 10000) / 100 : null,
+  };
+}

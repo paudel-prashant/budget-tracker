@@ -199,6 +199,32 @@ export type Holding = {
   pricedAt: string | null;
 };
 
+/** Dashboard investments widget (GET /api/holdings/performance). */
+export type PerformanceRow = {
+  key: string;
+  kind: "STOCK" | "CRYPTO";
+  symbol: string;
+  name: string | null;
+  quantity: number;
+  /** Current market value in the user's currency. */
+  value: number;
+  /** Latest price in the quote currency. */
+  price: number | null;
+  priceCurrency: string | null;
+  /** % change over the period; null when history couldn't be fetched. */
+  changePercent: number | null;
+  points: number[];
+};
+
+export type PerformanceResponse = {
+  period: string;
+  currency: string;
+  rows: PerformanceRow[];
+  total: { value: number; change: number; changePercent: number | null };
+  /** Symbols whose history was unavailable (shown without a % change). */
+  unavailable: string[];
+};
+
 export type Transfer = {
   id: string;
   fromAccountId: string;

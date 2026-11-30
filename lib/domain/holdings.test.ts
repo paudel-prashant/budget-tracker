@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { holdingValue, normalizeSymbol, splitSymbol, summarizeHoldings } from "@/lib/domain/holdings";
+import {
+  aggregatePositions,
+  holdingValue,
+  normalizeSymbol,
+  portfolioChange,
+  splitSymbol,
+  summarizeHoldings,
+} from "@/lib/domain/holdings";
 
 describe("normalizeSymbol", () => {
   it("adds the market suffix for stocks", () => {
@@ -42,5 +49,28 @@ describe("summarizeHoldings", () => {
     expect(summary.gain).toBe(100);
     expect(summary.gainPercent).toBe(10);
     expect(summary.dayChange).toBe(100);
+  });
+});
+
+describe("aggregatePositions / portfolioChange", () => {
+  it("merges the same symbol across accounts and skips cash", () => {
+    const rows = aggregatePositions([
+      { kind: "STOCK", symbol: "XEQT.TO", name: "iShares", quantity: 10, lastValue: 442.1 },
+      { kind: "STOCK", symbol: "XEQT.TO", name: null, quantity: 5, lastValue: 221.05 },
+      { kind: "CASH", symbol: "", name: "Cash", quantity: 100, lastValue: 100 },
+    ]);
+    expect(rows.length).toBe(1);
+    expect(rows[0].quantity).toBe(15);
+    expect(rows[0].value).toBe(663.15);
+  });
+
+  it("weights the portfolio % by value", () => {
+    // 1100 now after +10%, 900 now after -10% → started 1000 + 1000 → 0% overall, +0 change.
+    const result = portfolioChange([
+      { value: 1100, changePercent: 10 },
+      { value: 900, changePercent: -10 },
+    ]);
+    expect(result.change).toBe(0);
+    expect(result.changePercent).toBe(0);
   });
 });

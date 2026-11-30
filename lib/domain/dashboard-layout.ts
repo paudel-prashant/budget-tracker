@@ -2,6 +2,7 @@ export const DASHBOARD_WIDGET_IDS = [
   "balance",
   "kpis",
   "charts",
+  "investments",
   "forecast",
   "budgets",
   "credit",
@@ -38,6 +39,11 @@ export const DASHBOARD_WIDGET_META: Record<
   charts: {
     label: "Charts",
     description: "Balance over time and monthly income vs expenses",
+    fullWidth: true,
+  },
+  investments: {
+    label: "Investments",
+    description: "Your stocks, ETFs and crypto, up or down today, this month, or this year",
     fullWidth: true,
   },
   forecast: {

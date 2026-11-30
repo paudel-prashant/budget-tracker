@@ -24,6 +24,7 @@ import { DashboardInsightsWidget } from "@/components/dashboard/dashboard-insigh
 import { GoalsWidget } from "@/components/dashboard/goals-widget";
 import { CreditUtilizationWidget } from "@/components/dashboard/credit-utilization-widget";
 import { DashboardForecastWidget } from "@/components/dashboard/dashboard-forecast-widget";
+import { InvestmentsWidget } from "@/components/dashboard/investments-widget";
 import { DashboardCustomizeDialog } from "@/components/dashboard/dashboard-customize-dialog";
 import {
   DashboardWidgetGrid,
@@ -114,6 +115,8 @@ export function DashboardView({ data, initialLayout }: DashboardViewProps) {
               embedded
             />
           );
+        case "investments":
+          return <InvestmentsWidget />;
         case "forecast":
           return <DashboardForecastWidget />;
         case "budgets":
