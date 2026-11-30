@@ -33,7 +33,7 @@ export function DeleteTransactionDialog({
       scroll="paper"
     >
       <DialogTitle>Delete transaction?</DialogTitle>
-      <DialogContent dividers sx={{ overflow: "visible" }}>
+      <DialogContent dividers>
         <DialogContentText component="div" sx={{ py: 0.5 }}>
           {transaction ? (
             <>

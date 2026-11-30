@@ -296,7 +296,19 @@ const getDesignTokens = (mode: PaletteMode) => ({
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: 16, border: 1, borderColor: "divider" },
+        paper: {
+          borderRadius: 16,
+          border: 1,
+          borderColor: "divider",
+          // Dialogs that wrap DialogContent + DialogActions in a <form>: let the form shrink
+          // to the paper so the content scrolls and the actions stay on screen.
+          "& > form": {
+            display: "flex",
+            flexDirection: "column",
+            flex: "1 1 auto",
+            minHeight: 0,
+          },
+        },
       },
     },
     MuiDialogTitle: {
@@ -312,7 +324,9 @@ const getDesignTokens = (mode: PaletteMode) => ({
     MuiDialogContent: {
       styleOverrides: {
         root: {
-          overflow: "visible",
+          // Scroll when the content is taller than the screen (the paper caps its height).
+          // Padding leaves room for floating labels and focus rings at the edges.
+          overflowY: "auto",
           paddingTop: 28,
           paddingBottom: 8,
           paddingLeft: 28,

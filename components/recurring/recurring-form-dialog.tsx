@@ -189,7 +189,7 @@ export function RecurringFormDialog({
     >
       <form onSubmit={handleSubmit}>
         <DialogTitle>{isEdit ? "Edit Recurring Transaction" : "Add Recurring Transaction"}</DialogTitle>
-        <DialogContent dividers sx={{ overflow: "visible" }}>
+        <DialogContent dividers>
           <LocalizationProvider dateAdapter={AdapterDayjs}>
             <Stack spacing={FORM_STACK_SPACING} sx={{ py: 1 }}>
               {error && <Alert severity="error">{error}</Alert>}

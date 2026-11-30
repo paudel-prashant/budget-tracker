@@ -164,7 +164,7 @@ export function TransactionFiltersDrawer({
       </Box>
 
       <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <Stack spacing={2.5} sx={{ p: 2.5, overflowY: "auto" }}>
+        <Stack spacing={2.5} sx={{ p: 2.5, overflowY: "auto", flex: 1, minHeight: 0 }}>
           <FormControl fullWidth sx={formFieldSx}>
             <InputLabel id="filter-category-label" shrink>
               Category
