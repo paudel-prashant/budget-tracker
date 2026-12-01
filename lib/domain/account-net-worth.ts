@@ -14,9 +14,24 @@ export function accountNetWorthContribution(balance: number): { asset: number; l
     : { asset: 0, liability: roundMoney(-balance) };
 }
 
-/** Money you can spend day to day — investment accounts (TFSA, RRSP) aren't cash flow. */
+/** Money you can spend day to day — investment and crypto accounts aren't cash flow. */
 export function isLiquidAccountType(type: FinanceAccountType): boolean {
-  return type !== "INVESTMENT";
+  return !isMarketAccountType(type);
+}
+
+/** Accounts valued from live-priced holdings. */
+export function isMarketAccountType(type: FinanceAccountType): boolean {
+  return type === "INVESTMENT" || type === "CRYPTO";
+}
+
+/**
+ * What each market account may hold. Stocks and crypto live in separate accounts so a TFSA
+ * never quietly mixes in a coin wallet; both can hold uninvested cash.
+ */
+export function allowedHoldingKinds(type: FinanceAccountType): Array<"STOCK" | "CRYPTO" | "CASH"> {
+  if (type === "INVESTMENT") return ["STOCK", "CASH"];
+  if (type === "CRYPTO") return ["CRYPTO", "CASH"];
+  return [];
 }
 
 /** Suggested account type when moving a manual net-worth item onto the Accounts page. */
@@ -27,6 +42,7 @@ export function suggestAccountTypeForNetWorthItem(
   if (kind === "liability") return category === "Credit Card" ? "CREDIT" : null;
   if (category === "Cash") return "SAVINGS";
   if (category === "Investments" || category === "Retirement") return "INVESTMENT";
+  if (category === "Crypto") return "CRYPTO";
   return null;
 }
 

@@ -42,10 +42,13 @@ import {
   type StockMarket,
 } from "@/lib/domain/holdings";
 import { formatCurrency } from "@/lib/utils/format";
+import { allowedHoldingKinds } from "@/lib/domain/account-net-worth";
 import type { FinanceAccountSummary, Holding } from "@/lib/types";
 
 type HoldingsDialogProps = {
   account: FinanceAccountSummary | null;
+  /** All accounts — to offer a home for holdings that belong in another account type. */
+  accounts: FinanceAccountSummary[];
   onClose: () => void;
   /** Called after any change so the accounts page can reload balances. */
   onChanged: () => void | Promise<void>;
@@ -90,7 +93,7 @@ function signed(value: number, format: (v: number) => string) {
 }
 
 /** Add, edit and view the live-priced positions inside one investment account. */
-export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogProps) {
+export function HoldingsDialog({ account, accounts, onClose, onChanged }: HoldingsDialogProps) {
   const theme = useTheme();
   const { showSuccess, showError } = useSnackbar();
   const [holdings, setHoldings] = useState<Holding[]>([]);
@@ -103,6 +106,11 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
   const [preview, setPreview] = useState<QuotePreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [movingId, setMovingId] = useState<string | null>(null);
+
+  const allowedKinds: HoldingKind[] = account ? allowedHoldingKinds(account.type) : ["STOCK", "CASH"];
+  const defaultKind = allowedKinds[0] ?? "STOCK";
+  const misplaced = holdings.filter((h) => !allowedKinds.includes(h.kind));
 
   const load = useCallback(async () => {
     if (!account) return;
@@ -113,7 +121,7 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
       if (!response.ok) throw new Error(data.error ?? "Failed to load holdings");
       setHoldings(data.holdings);
       setSummary(data.summary);
-      if (data.holdings.length === 0) setForm(emptyForm());
+      if (data.holdings.length === 0) setForm(emptyForm(account ? allowedHoldingKinds(account.type)[0] : "STOCK"));
     } catch (err) {
       showError(err instanceof Error ? err.message : "Failed to load holdings");
     } finally {
@@ -214,6 +222,39 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
     }
   };
 
+  /** Move a holding into an account that allows its kind, creating one if needed. */
+  const moveHolding = async (holding: Holding, targetId: string | null) => {
+    setMovingId(holding.id);
+    try {
+      let destination = targetId;
+      if (!destination) {
+        const created = await fetch("/api/accounts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "Crypto", type: "CRYPTO", openingBalance: 0 }),
+        });
+        const body = await created.json();
+        if (!created.ok) throw new Error(body.error ?? "Couldn't create a crypto account");
+        destination = body.id as string;
+      }
+      const response = await fetch(`/api/holdings/${holding.id}/move`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountId: destination }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Couldn't move the holding");
+      const name = accounts.find((a) => a.id === destination)?.name ?? "your new Crypto account";
+      showSuccess(`Moved ${holding.symbol} to ${name}`);
+      await load();
+      await onChanged();
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Couldn't move the holding");
+    } finally {
+      setMovingId(null);
+    }
+  };
+
   const edit = (holding: Holding) => {
     const { ticker, market } = splitSymbol(holding.symbol);
     setFormError(null);
@@ -237,7 +278,11 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
       fullWidth
       maxWidth="sm"
       title={account ? `${account.name} holdings` : "Holdings"}
-      subtitle="Add what you own and the account follows live market prices."
+      subtitle={
+        account?.type === "CRYPTO"
+          ? "Add your coins and the account follows live crypto prices."
+          : "Add your stocks and ETFs and the account follows live market prices."
+      }
     >
       <DialogContent sx={{ borderBottom: 1, borderColor: "divider" }}>
         <Stack spacing={2.5} sx={{ py: 1 }}>
@@ -280,6 +325,49 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
                   </span>
                 </Tooltip>
               </Stack>
+
+              {misplaced.map((holding) => {
+                const homes = accounts.filter(
+                  (a) => a.id !== account?.id && allowedHoldingKinds(a.type).includes(holding.kind)
+                );
+                return (
+                  <Alert
+                    key={`misplaced-${holding.id}`}
+                    severity="warning"
+                    variant="outlined"
+                    action={
+                      <Stack direction="row" spacing={0.5} flexWrap="wrap" justifyContent="flex-end" useFlexGap>
+                        {homes.length > 0 ? (
+                          homes.map((home) => (
+                            <Button
+                              key={home.id}
+                              size="small"
+                              color="inherit"
+                              disabled={movingId !== null}
+                              onClick={() => void moveHolding(holding, home.id)}
+                            >
+                              Move to {home.name}
+                            </Button>
+                          ))
+                        ) : (
+                          <Button
+                            size="small"
+                            color="inherit"
+                            disabled={movingId !== null}
+                            onClick={() => void moveHolding(holding, null)}
+                          >
+                            {movingId === holding.id ? "Moving…" : "Create crypto account & move"}
+                          </Button>
+                        )}
+                      </Stack>
+                    }
+                  >
+                    {holding.kind === "CRYPTO"
+                      ? `${holding.symbol} is crypto, but ${account?.name ?? "this"} is a stock account. Crypto now lives in its own account so the two stay separate.`
+                      : `${holding.symbol} is a stock, but ${account?.name ?? "this"} is a crypto account. Stocks belong in an investment account.`}
+                  </Alert>
+                );
+              })}
 
               <Stack divider={<Divider flexItem />} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
                 {holdings.map((holding) => {
@@ -364,7 +452,7 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
                 onChange={(_, kind: HoldingKind | null) => kind && setForm({ ...form, kind, symbol: kind === form.kind ? form.symbol : "" })}
                 aria-label="Holding type"
               >
-                {(Object.keys(KIND_META) as HoldingKind[]).map((kind) => {
+                {allowedKinds.map((kind) => {
                   const Icon = KIND_META[kind].icon;
                   return (
                     <ToggleButton key={kind} value={kind} sx={{ gap: 0.75, px: 1.5 }}>
@@ -463,7 +551,7 @@ export function HoldingsDialog({ account, onClose, onChanged }: HoldingsDialogPr
               </Stack>
             </Stack>
           ) : (
-            <Button startIcon={<AddOutlinedIcon />} onClick={() => setForm(emptyForm())} sx={{ alignSelf: "flex-start" }}>
+            <Button startIcon={<AddOutlinedIcon />} onClick={() => setForm(emptyForm(defaultKind))} sx={{ alignSelf: "flex-start" }}>
               Add holding
             </Button>
           )}

@@ -43,7 +43,7 @@ export const DASHBOARD_WIDGET_META: Record<
   },
   investments: {
     label: "Investments",
-    description: "Your stocks, ETFs and crypto, up or down today, this month, or this year",
+    description: "Stocks and crypto, kept separate, up or down today, this month, or this year",
     fullWidth: true,
   },
   forecast: {

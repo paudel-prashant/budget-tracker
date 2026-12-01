@@ -10,7 +10,7 @@ export type CategoryIconKey =
   | "utilities" | "phone" | "internet" | "subscriptions" | "movie" | "gaming" | "health"
   | "household" | "rent" | "insurance" | "education" | "apparel" | "beauty" | "shopping"
   | "gift" | "charity" | "salary" | "business" | "freelance" | "investments" | "lottery"
-  | "pets" | "fitness" | "kids" | "gold" | "cash" | "bank" | "realEstate" | "retirement"
+  | "pets" | "fitness" | "kids" | "gold" | "crypto" | "cash" | "bank" | "realEstate" | "retirement"
   | "creditCard" | "loan" | "tax" | "transfer" | "repairs" | "income" | "other" | "tag";
 
 export type CategoryAppearance = {
@@ -60,8 +60,9 @@ const RULES: Rule[] = [
   { icon: "freelance", color: "#0D9488", keywords: ["freelance", "contract", "side hustle", "consulting", "gig"] },
   { icon: "business", color: "#0F766E", keywords: ["business"] },
   { icon: "gold", color: "#C9A227", keywords: ["gold", "silver", "bullion", "jewel", "precious"] },
+  { icon: "crypto", color: "#F7931A", keywords: ["crypto", "bitcoin", "btc", "eth", "ethereum", "coinbase", "doge", "solana"] },
   { icon: "retirement", color: "#0891B2", keywords: ["retirement", "rrsp", "pension", "401k"] },
-  { icon: "investments", color: "#2563EB", keywords: ["invest", "stock", "dividend", "crypto", "tfsa", "etf", "brokerage", "interest"] },
+  { icon: "investments", color: "#2563EB", keywords: ["invest", "stock", "dividend", "tfsa", "etf", "brokerage", "interest"] },
   { icon: "realEstate", color: "#7C2D12", keywords: ["real estate", "property"] },
   { icon: "tax", color: "#64748B", keywords: ["tax", "taxes", "cra", "irs"] },
   { icon: "transfer", color: "#64748B", keywords: ["transfer"] },

@@ -26,7 +26,7 @@ type MoveToAccountDialogProps = {
   onSuccess: () => void | Promise<void>;
 };
 
-const ASSET_ACCOUNT_TYPES: FinanceAccountType[] = ["SAVINGS", "CHECKING", "CASH", "INVESTMENT", "OTHER"];
+const ASSET_ACCOUNT_TYPES: FinanceAccountType[] = ["SAVINGS", "CHECKING", "CASH", "INVESTMENT", "CRYPTO", "OTHER"];
 
 /**
  * Replaces a manual net-worth item with an account on the Accounts page, so its balance

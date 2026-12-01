@@ -21,6 +21,7 @@ import { WidgetInlineLink, WidgetLinkButton } from "@/components/dashboard/widge
 import { Sparkline } from "@/components/shared/ui/viz/sparkline";
 import { formatCurrency } from "@/lib/utils/format";
 import type { PerformancePeriod } from "@/lib/currency/market-history";
+import { portfolioChange } from "@/lib/domain/holdings";
 import type { PerformanceResponse, PerformanceRow } from "@/lib/types";
 
 const PERIODS: Array<{ value: PerformancePeriod; label: string; long: string }> = [
@@ -30,6 +31,12 @@ const PERIODS: Array<{ value: PerformancePeriod; label: string; long: string }> 
 ];
 
 type SortMode = "value" | "movers";
+type AssetClass = "STOCK" | "CRYPTO";
+
+const ASSET_CLASSES: Array<{ value: AssetClass; label: string; icon: typeof ShowChartOutlinedIcon }> = [
+  { value: "STOCK", label: "Stocks", icon: ShowChartOutlinedIcon },
+  { value: "CRYPTO", label: "Crypto", icon: CurrencyBitcoinOutlinedIcon },
+];
 
 function ChangePill({ percent }: { percent: number | null }) {
   const theme = useTheme();
@@ -131,6 +138,9 @@ function PositionRowView({ row }: { row: PerformanceRow }) {
 export function InvestmentsWidget() {
   const [period, setPeriod] = useState<PerformancePeriod>("1d");
   const [sort, setSort] = useState<SortMode>("value");
+  const [assetClass, setAssetClass] = useState<AssetClass>("STOCK");
+  // Open on whichever side the user actually holds (stocks first), once.
+  const [classChosen, setClassChosen] = useState(false);
   const [data, setData] = useState<PerformanceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,17 +162,41 @@ export function InvestmentsWidget() {
     };
   }, [period]);
 
+  useEffect(() => {
+    if (!data || classChosen) return;
+    const hasStocks = data.rows.some((row) => row.kind === "STOCK");
+    const hasCrypto = data.rows.some((row) => row.kind === "CRYPTO");
+    if (!hasStocks && hasCrypto) setAssetClass("CRYPTO");
+    setClassChosen(true);
+  }, [data, classChosen]);
+
+  const counts = useMemo(
+    () => ({
+      STOCK: data?.rows.filter((row) => row.kind === "STOCK").length ?? 0,
+      CRYPTO: data?.rows.filter((row) => row.kind === "CRYPTO").length ?? 0,
+    }),
+    [data]
+  );
+
   const rows = useMemo(() => {
     if (!data) return [];
-    const list = [...data.rows];
+    const list = data.rows.filter((row) => row.kind === assetClass);
     if (sort === "movers") {
       list.sort((a, b) => Math.abs(b.changePercent ?? -1) - Math.abs(a.changePercent ?? -1));
     }
     return list;
-  }, [data, sort]);
+  }, [data, sort, assetClass]);
 
   const periodMeta = PERIODS.find((p) => p.value === period)!;
-  const total = data?.total;
+  // Each side gets its own total and value-weighted move; stocks and crypto never mix.
+  const total = useMemo(() => {
+    if (rows.length === 0) return null;
+    return {
+      value: Math.round(rows.reduce((sum, row) => sum + row.value, 0) * 100) / 100,
+      ...portfolioChange(rows),
+    };
+  }, [rows]);
+  const unavailable = (data?.unavailable ?? []).filter((symbol) => rows.some((row) => row.symbol === symbol));
 
   return (
     <Box sx={{ width: "100%", minWidth: 0 }}>
@@ -174,7 +208,7 @@ export function InvestmentsWidget() {
         sx={{ mb: 1.5 }}
       >
         <Box sx={{ minWidth: 0 }}>
-          {total && data.rows.length > 0 ? (
+          {total ? (
             <>
               <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: "-0.02em" }}>
                 {formatCurrency(total.value)}
@@ -192,7 +226,29 @@ export function InvestmentsWidget() {
             <Skeleton width={180} height={48} />
           ) : null}
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={assetClass}
+            onChange={(_, value: AssetClass | null) => value && setAssetClass(value)}
+            aria-label="Stocks or crypto"
+          >
+            {ASSET_CLASSES.map((option) => {
+              const Icon = option.icon;
+              return (
+                <ToggleButton key={option.value} value={option.value} sx={{ px: 1.25, gap: 0.5 }}>
+                  <Icon sx={{ fontSize: 16 }} />
+                  {option.label}
+                  {counts[option.value] > 0 && (
+                    <Typography component="span" variant="caption" color="text.secondary">
+                      {counts[option.value]}
+                    </Typography>
+                  )}
+                </ToggleButton>
+              );
+            })}
+          </ToggleButtonGroup>
           <ToggleButtonGroup
             size="small"
             exclusive
@@ -235,11 +291,13 @@ export function InvestmentsWidget() {
             <Skeleton key={key} variant="rounded" height={44} />
           ))}
         </Stack>
-      ) : data && data.rows.length === 0 ? (
+      ) : data && rows.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          No investments yet. Open an investment account on{" "}
-          <WidgetInlineLink href="/accounts">Accounts</WidgetInlineLink> and add your stocks, ETFs or
-          crypto to see how they&apos;re moving.
+          {assetClass === "STOCK"
+            ? "No stocks or ETFs yet. Add an Investment account (TFSA, RRSP…) on "
+            : "No crypto yet. Add a Crypto account on "}
+          <WidgetInlineLink href="/accounts">Accounts</WidgetInlineLink> and enter your holdings to
+          see how they&apos;re moving.
         </Typography>
       ) : (
         <Box sx={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.2s ease" }}>
@@ -250,8 +308,8 @@ export function InvestmentsWidget() {
           </Stack>
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
             <Typography variant="caption" color="text.secondary">
-              {data?.unavailable.length
-                ? `History unavailable for ${data.unavailable.join(", ")}`
+              {unavailable.length
+                ? `History unavailable for ${unavailable.join(", ")}`
                 : "Values in your currency · prices via Yahoo Finance & Coinbase"}
             </Typography>
             <WidgetLinkButton href="/accounts">Manage holdings</WidgetLinkButton>

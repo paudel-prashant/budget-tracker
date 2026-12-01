@@ -20,7 +20,8 @@ export const ACCOUNT_TYPE_LABELS: Record<FinanceAccountType, string> = {
   SAVINGS: "Savings",
   CASH: "Cash",
   CREDIT: "Credit card",
-  INVESTMENT: "Investment (TFSA, RRSP, crypto…)",
+  INVESTMENT: "Investment (TFSA, RRSP, brokerage)",
+  CRYPTO: "Crypto (exchange or wallet)",
   OTHER: "Other",
 };
 
@@ -135,8 +136,8 @@ export function AccountFormDialog({ open, account, onClose, onSuccess }: Account
               helperText={
                 type === "CREDIT"
                   ? "Enter money owed as a negative number."
-                  : type === "INVESTMENT"
-                    ? "Current value. Use “Update balance” later as the market moves."
+                  : type === "INVESTMENT" || type === "CRYPTO"
+                    ? "Current value. Add holdings afterwards to follow live prices."
                     : "The balance before any transaction recorded here."
               }
               slotProps={{ ...formTextFieldProps.slotProps, htmlInput: { step: "0.01" } }}

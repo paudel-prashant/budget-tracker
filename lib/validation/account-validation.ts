@@ -17,7 +17,7 @@ const accountSchema = z.object({
     .min(1, "name is required and must be a non-empty string")
     .max(60, "name must be 60 characters or fewer"),
   type: z.nativeEnum(FinanceAccountType, {
-    message: "type must be CHECKING, SAVINGS, CASH, CREDIT, INVESTMENT, or OTHER",
+    message: "type must be CHECKING, SAVINGS, CASH, CREDIT, INVESTMENT, CRYPTO, or OTHER",
   }),
   // Negative is allowed: a credit card or overdraft can start below zero.
   openingBalance: z.number().finite("openingBalance must be a number").optional().default(0),

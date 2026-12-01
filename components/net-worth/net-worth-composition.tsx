@@ -5,7 +5,7 @@ import { SurfaceCard } from "@/components/shared/ui/surface-card";
 import { SegmentedBar } from "@/components/shared/ui/viz/segmented-bar";
 import { CARD_PADDING } from "@/lib/config/layout-constants";
 import { buildNetWorthComposition } from "@/lib/domain/net-worth-composition";
-import { getCategoricalPalette } from "@/lib/theme/chart-styles";
+import { getCategoricalPalette, getOtherColor } from "@/lib/theme/chart-styles";
 import { chartTitleSx } from "@/lib/theme/typography";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Asset, Liability, NetWorthAccountItem } from "@/lib/types";
@@ -52,7 +52,7 @@ function Side({
             key: group.key,
             label: group.label,
             value: group.value,
-            color: palette[group.slot],
+            color: group.slot < 0 ? getOtherColor(theme) : palette[group.slot],
             category: group.label,
           }))}
         />

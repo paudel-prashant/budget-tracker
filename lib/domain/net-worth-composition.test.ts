@@ -17,9 +17,9 @@ describe("buildNetWorthComposition", () => {
     const slot = (label: string) => result.assets.find((g) => g.label === label)?.slot;
     expect(slot("Cash")).toBe(0);
     expect(slot("Investments")).toBe(1);
-    expect(slot("Gold")).toBe(2);
-    expect(slot("Real Estate")).toBe(3);
-    expect(slot("Other")).toBe(5);
+    expect(slot("Gold")).toBe(3);
+    expect(slot("Real Estate")).toBe(4);
+    expect(slot("Other")).toBe(-1);
     expect(result.liabilities.find((g) => g.label === "Credit Card")?.value).toBe(900);
     expect(result.liabilities.find((g) => g.label === "Mortgage")?.slot).toBe(2);
   });

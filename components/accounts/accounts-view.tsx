@@ -42,6 +42,7 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import CreditCardOutlinedIcon from "@mui/icons-material/CreditCardOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import ShowChartOutlinedIcon from "@mui/icons-material/ShowChartOutlined";
+import CurrencyBitcoinOutlinedIcon from "@mui/icons-material/CurrencyBitcoinOutlined";
 import { alpha, useTheme } from "@mui/material";
 import { getCategoryAppearance } from "@/lib/domain/category-appearance";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
@@ -107,10 +108,13 @@ export function AccountsView() {
   const theme = useTheme();
   const palette = getCategoricalPalette(theme);
   const cashOnHand = accounts
-    .filter((a) => a.type !== "INVESTMENT" && a.type !== "CREDIT")
+    .filter((a) => a.type !== "INVESTMENT" && a.type !== "CRYPTO" && a.type !== "CREDIT")
     .reduce((sum, a) => sum + a.currentBalance, 0);
   const invested = accounts
     .filter((a) => a.type === "INVESTMENT")
+    .reduce((sum, a) => sum + a.currentBalance, 0);
+  const cryptoValue = accounts
+    .filter((a) => a.type === "CRYPTO")
     .reduce((sum, a) => sum + a.currentBalance, 0);
   const creditOwed = accounts
     .filter((a) => a.type === "CREDIT")
@@ -220,13 +224,19 @@ export function AccountsView() {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: `repeat(${cryptoValue !== 0 ? 4 : 3}, minmax(0, 1fr))`,
+              },
               gap: 2,
               mb: balanceSegments.length > 1 ? 2.5 : 0,
             }}
           >
             <MiniStat icon={PaymentsOutlinedIcon} label="Cash on hand" value={formatCurrency(cashOnHand)} color="success.main" />
-            <MiniStat icon={ShowChartOutlinedIcon} label="Invested" value={formatCurrency(invested)} color="info.main" />
+            <MiniStat icon={ShowChartOutlinedIcon} label="Stocks & funds" value={formatCurrency(invested)} color="info.main" />
+            {cryptoValue !== 0 && (
+              <MiniStat icon={CurrencyBitcoinOutlinedIcon} label="Crypto" value={formatCurrency(cryptoValue)} color="warning.main" />
+            )}
             <MiniStat icon={CreditCardOutlinedIcon} label="Credit owed" value={formatCurrency(creditOwed)} color="error.main" />
           </Box>
           {balanceSegments.length > 1 && (
@@ -276,7 +286,7 @@ export function AccountsView() {
                   </Box>
                 </Stack>
                 <Stack direction="row">
-                  {account.type === "INVESTMENT" && (
+                  {(account.type === "INVESTMENT" || account.type === "CRYPTO") && (
                     <Tooltip title="Holdings (live prices)">
                       <IconButton
                         aria-label={`Holdings in ${account.name}`}
@@ -451,6 +461,7 @@ export function AccountsView() {
 
       <HoldingsDialog
         account={holdingsTarget}
+        accounts={accounts}
         onClose={() => setHoldingsTarget(null)}
         onChanged={load}
       />

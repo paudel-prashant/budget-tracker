@@ -165,6 +165,7 @@ export type FinanceAccountType =
   | "CASH"
   | "CREDIT"
   | "INVESTMENT"
+  | "CRYPTO"
   | "OTHER";
 
 export type FinanceAccountSummary = {

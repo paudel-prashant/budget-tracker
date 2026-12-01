@@ -30,7 +30,7 @@ async function loadForecastInput(userId: string, timeframe: ForecastTimeframe) {
   const [balances, investmentAccounts] = await Promise.all([
     syncAllFinanceAccountBalances(userId),
     prisma.financeAccount.findMany({
-      where: { userId, type: "INVESTMENT" },
+      where: { userId, type: { in: ["INVESTMENT", "CRYPTO"] } },
       select: { id: true },
     }),
   ]);

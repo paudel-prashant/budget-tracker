@@ -8,8 +8,11 @@ export type CompositionGroup = {
   slot: number;
 };
 
-/** Stable group order = colour slot order (≤ 6, so no 7th hue is ever needed). */
-const ASSET_GROUPS = ["Cash", "Investments", "Gold", "Real Estate", "Retirement", "Other"] as const;
+/**
+ * Stable group order = colour slot order. Six named groups fill the six palette slots;
+ * "Other" always gets the muted colour (slot -1), so no 7th hue is ever needed.
+ */
+const ASSET_GROUPS = ["Cash", "Investments", "Crypto", "Gold", "Real Estate", "Retirement", "Other"] as const;
 const LIABILITY_GROUPS = ["Credit Card", "Loan", "Mortgage", "Student Loan", "Other"] as const;
 
 const ASSET_ACCOUNT_GROUP: Record<FinanceAccountType, (typeof ASSET_GROUPS)[number]> = {
@@ -19,6 +22,7 @@ const ASSET_ACCOUNT_GROUP: Record<FinanceAccountType, (typeof ASSET_GROUPS)[numb
   OTHER: "Cash",
   CREDIT: "Cash", // a credit card in credit (overpaid) is cash-like
   INVESTMENT: "Investments",
+  CRYPTO: "Crypto",
 };
 
 function matchGroup<T extends string>(category: string, groups: readonly T[], fallback: T): T {
@@ -32,7 +36,7 @@ function toGroups<T extends string>(groups: readonly T[], totals: Map<T, number>
       key: label,
       label,
       value: Math.round((totals.get(label) ?? 0) * 100) / 100,
-      slot,
+      slot: label === "Other" ? -1 : slot,
     }))
     .filter((group) => group.value > 0);
 }

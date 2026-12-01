@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accountNetWorthContribution,
+  allowedHoldingKinds,
   isLiquidAccountType,
   suggestAccountTypeForNetWorthItem,
   summarizeCreditCards,
@@ -83,5 +84,17 @@ describe("summarizeCreditCards", () => {
 
   it("has no overall utilization when no card has a limit", () => {
     expect(summarizeCreditCards([]).overallUtilization).toBeNull();
+  });
+});
+
+describe("allowedHoldingKinds", () => {
+  it("keeps stocks and crypto in separate account types", () => {
+    expect(allowedHoldingKinds("INVESTMENT")).toEqual(["STOCK", "CASH"]);
+    expect(allowedHoldingKinds("CRYPTO")).toEqual(["CRYPTO", "CASH"]);
+    expect(allowedHoldingKinds("CHECKING")).toEqual([]);
+  });
+
+  it("treats crypto accounts as non-spendable", () => {
+    expect(isLiquidAccountType("CRYPTO")).toBe(false);
   });
 });

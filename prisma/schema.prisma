@@ -33,6 +33,8 @@ enum FinanceAccountType {
   CREDIT
   /// TFSA, RRSP, brokerage — counts toward net worth but not spendable cash.
   INVESTMENT
+  /// Crypto exchange or wallet — holds crypto (and cash), kept apart from stock accounts.
+  CRYPTO
   OTHER
 }
 

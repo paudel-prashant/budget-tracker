@@ -78,7 +78,7 @@ export function UpdateBalanceDialog({ account, onClose, onSuccess }: UpdateBalan
       maxWidth="xs"
       title={`Update ${account?.name ?? "balance"}`}
       subtitle={
-        account?.type === "INVESTMENT"
+        (account?.type === "INVESTMENT" || account?.type === "CRYPTO")
           ? "Enter today's market value. Gains and losses adjust the balance without counting as income or spending."
           : "Match your statement. The difference adjusts the balance without creating a transaction."
       }

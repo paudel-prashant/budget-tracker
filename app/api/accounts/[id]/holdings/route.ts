@@ -13,6 +13,7 @@ import {
 import { holdingValue, summarizeHoldings } from "@/lib/domain/holdings";
 import { revalidateFinancePages } from "@/lib/utils/revalidate-pages";
 import { validateHoldingBody } from "@/lib/validation/holding-validation";
+import { allowedHoldingKinds } from "@/lib/domain/account-net-worth";
 
 export const runtime = "nodejs";
 
@@ -55,8 +56,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { id } = await context.params;
     const account = await findAccount(auth.userId, id);
     if (!account) return jsonError("Account not found", 404);
-    if (account.type !== "INVESTMENT") {
-      return jsonError("Holdings can only be added to investment accounts", 400);
+    const allowed = allowedHoldingKinds(account.type);
+    if (allowed.length === 0) {
+      return jsonError("Holdings can only be added to investment or crypto accounts", 400);
     }
 
     let body: unknown;
@@ -68,6 +70,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const validation = validateHoldingBody(body);
     if (!validation.success) return jsonError(validation.error, 400);
     const input = validation.data;
+    if (!allowed.includes(input.kind)) {
+      return jsonError(
+        input.kind === "CRYPTO"
+          ? "Crypto goes in a crypto account, not an investment account like a TFSA."
+          : "Stocks and ETFs go in an investment account, not a crypto account.",
+        400
+      );
+    }
 
     // Price it now: confirms the symbol exists and gives the account a value immediately.
     let priced: Record<string, unknown>;

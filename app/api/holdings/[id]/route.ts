@@ -8,6 +8,7 @@ import { applyHoldingsToAccounts, serializeHolding, tryQuote } from "@/lib/data/
 import { holdingValue } from "@/lib/domain/holdings";
 import { revalidateFinancePages } from "@/lib/utils/revalidate-pages";
 import { validateHoldingBody } from "@/lib/validation/holding-validation";
+import { allowedHoldingKinds } from "@/lib/domain/account-net-worth";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const validation = validateHoldingBody(body);
     if (!validation.success) return jsonError(validation.error, 400);
     const input = validation.data;
+
+    // A holding created before stocks and crypto were split may keep its kind; changing
+    // kind must respect what the account allows.
+    if (input.kind !== existing.kind) {
+      const account = await prisma.financeAccount.findFirst({
+        where: { id: existing.accountId, userId: auth.userId },
+        select: { type: true },
+      });
+      if (!account || !allowedHoldingKinds(account.type).includes(input.kind)) {
+        return jsonError("That type of holding doesn't belong in this account.", 400);
+      }
+    }
 
     let priced: Record<string, unknown>;
     if (input.kind === "CASH") {

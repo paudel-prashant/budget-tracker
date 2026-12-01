@@ -15,6 +15,7 @@ import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import CheckroomOutlinedIcon from "@mui/icons-material/CheckroomOutlined";
 import ChildCareOutlinedIcon from "@mui/icons-material/ChildCareOutlined";
 import CreditCardOutlinedIcon from "@mui/icons-material/CreditCardOutlined";
+import CurrencyBitcoinOutlinedIcon from "@mui/icons-material/CurrencyBitcoinOutlined";
 import DiamondOutlinedIcon from "@mui/icons-material/DiamondOutlined";
 import DirectionsBusOutlinedIcon from "@mui/icons-material/DirectionsBusOutlined";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
@@ -83,6 +84,7 @@ const ICONS: Record<CategoryIconKey, SvgIconComponent> = {
   fitness: FitnessCenterOutlinedIcon,
   kids: ChildCareOutlinedIcon,
   gold: DiamondOutlinedIcon,
+  crypto: CurrencyBitcoinOutlinedIcon,
   cash: SavingsOutlinedIcon,
   bank: AccountBalanceOutlinedIcon,
   realEstate: HomeWorkOutlinedIcon,

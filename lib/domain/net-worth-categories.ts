@@ -9,6 +9,7 @@
 export const ASSET_CATEGORIES = [
   "Cash",
   "Investments",
+  "Crypto",
   "Gold",
   "Real Estate",
   "Retirement",
